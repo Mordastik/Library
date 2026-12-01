@@ -48,10 +48,9 @@ public sealed class FileBookStore(string path) : IBookStore
     {
         var dtos = _cache.Values.Select(p => p.ToDto()).ToList();
         var tmp = _path + ".tmp";
-        
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        
-        // Атомарний запис: спочатку повністю пишемо в .tmp, потім миттєво підміняємо основний файл
+
+        // Атомарний запис
         File.WriteAllText(tmp, JsonSerializer.Serialize(dtos, Options));
         File.Move(tmp, _path, overwrite: true);
     }

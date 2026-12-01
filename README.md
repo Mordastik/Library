@@ -127,3 +127,60 @@ dotnet run --project src/Cli -- --file
 # Або одноразово (inline) перед запуском:
 CROSSAPP_ENVIRONMENT=Development dotnet run --project src/Cli -- --file
 ```
+
+## Minimal API, валідація та OpenAPI/Scalar (Лабораторна 10)
+
+У проєкт додано другу точку входу — `src/Api` (HTTP Minimal API над тим самим `Core`).
+
+### Запуск API та документація
+Фіксований порт (також задано у `src/Api/Properties/launchSettings.json`): **`http://localhost:5080`**
+
+```bash
+dotnet run --project src/Api --urls http://localhost:5080
+```
+
+У середовищі **Development** доступні:
+- OpenAPI JSON-документ: `http://localhost:5080/openapi/v1.json`
+- Scalar UI: `http://localhost:5080/scalar/v1`
+- Перевірка стану: `http://localhost:5080/health`
+
+### Маршрути `/api/books`
+| Метод | Шлях | Опис | Коди відповідей |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/books` | Список книг (фільтри `?author=`, `?search=`, пагінація `?page=1&pageSize=20`) | `200`, `400` |
+| `GET` | `/api/books/{id}` | Отримати книгу за ідентифікатором | `200`, `404` |
+| `POST` | `/api/books` | Створити нову книгу | `201`, `400`, `409` |
+| `PUT` | `/api/books/{id}` | Повністю оновити книгу за `id` | `200`, `400`, `404`, `409` |
+| `DELETE` | `/api/books/{id}` | Видалити книгу за `id` | `204`, `404` |
+
+### Приклади `curl`
+```bash
+# Отримати список книг (з пагінацією)
+curl -i "http://localhost:5080/api/books?page=1&pageSize=20"
+
+# Фільтрація за автором
+curl -i "http://localhost:5080/api/books?author=Франко"
+
+# Створити книгу (201 Created + Location)
+curl -i -X POST http://localhost:5080/api/books \
+  -H "Content-Type: application/json" \
+  -d '{"isbn":"978-617-12-9999-1","title":"Тіні забутих предків","author":"Михайло Коцюбинський","year":1911,"copies":6}'
+
+# Перевірка валідації (400 Bad Request + ValidationProblemDetails)
+curl -i -X POST http://localhost:5080/api/books \
+  -H "Content-Type: application/json" \
+  -d '{"isbn":"","title":"","author":"","year":1200,"copies":-1}'
+
+# Оновити книгу (замініть <id> на отриманий id)
+curl -i -X PUT http://localhost:5080/api/books/<id> \
+  -H "Content-Type: application/json" \
+  -d '{"isbn":"978-617-12-9999-1","title":"Тіні забутих предків (оновлено)","author":"Михайло Коцюбинський","year":1911,"copies":10}'
+
+# Видалити книгу (204 No Content)
+curl -i -X DELETE http://localhost:5080/api/books/<id>
+```
+
+### Запуск тестів (Core.Tests + Api.Tests)
+```bash
+dotnet test
+```

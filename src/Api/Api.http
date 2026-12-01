@@ -1,0 +1,86 @@
+@baseUrl = http://localhost:5080
+
+### 1. Health check
+GET {{baseUrl}}/health
+
+### 2. Отримати список усіх книг (пагінація)
+GET {{baseUrl}}/api/books?page=1&pageSize=20
+
+### 3. Фільтрація за автором
+GET {{baseUrl}}/api/books?author=Франко
+
+### 4. Створити нову книгу (очікується 201 Created + Location)
+# @name createBook
+POST {{baseUrl}}/api/books
+Content-Type: application/json
+
+{
+  "isbn": "978-617-12-9999-1",
+  "title": "Тіні забутих предків",
+  "author": "Михайло Коцюбинський",
+  "year": 1911,
+  "copies": 6
+}
+
+###
+@createdId = {{createBook.response.body.id}}
+
+### 5. Отримати створену книгу за id (очікується 200 OK)
+GET {{baseUrl}}/api/books/{{createdId}}
+
+### 6. Оновити книгу коректними даними (очікується 200 OK)
+PUT {{baseUrl}}/api/books/{{createdId}}
+Content-Type: application/json
+
+{
+  "isbn": "978-617-12-9999-1",
+  "title": "Тіні забутих предків (ювілейне видання)",
+  "author": "Михайло Коцюбинський",
+  "year": 1911,
+  "copies": 10
+}
+
+### 7. Помилка валідації при PUT з порожньою назвою (очікується 400 Bad Request)
+PUT {{baseUrl}}/api/books/{{createdId}}
+Content-Type: application/json
+
+{
+  "isbn": "978-617-12-9999-1",
+  "title": "",
+  "author": "Михайло Коцюбинський",
+  "year": 1911,
+  "copies": 10
+}
+
+### 8. Помилка валідації при POST (очікується 400 ValidationProblemDetails)
+POST {{baseUrl}}/api/books
+Content-Type: application/json
+
+{
+  "isbn": "",
+  "title": "",
+  "author": "",
+  "year": 1200,
+  "copies": -3
+}
+
+### 9. Конфлікт при дублюванні ISBN (очікується 409 Conflict)
+POST {{baseUrl}}/api/books
+Content-Type: application/json
+
+{
+  "isbn": "978-617-12-9999-1",
+  "title": "Дублікат ISBN",
+  "author": "Тестовий Автор",
+  "year": 2024,
+  "copies": 1
+}
+
+### 10. Видалити книгу (очікується 204 No Content)
+DELETE {{baseUrl}}/api/books/{{createdId}}
+
+### 11. Перевірити, що після DELETE GET повертає 404 Not Found
+GET {{baseUrl}}/api/books/{{createdId}}
+
+### 12. OpenAPI специфікація
+GET {{baseUrl}}/openapi/v1.json
